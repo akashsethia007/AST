@@ -99,3 +99,32 @@ jobs:
         run: |
           git status
           git log -1 --oneline
+
+      - name: Send Telegram notification
+        if: always()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then
+            STATUS="✅ SUCCESS"
+          elif [ "$JOB_STATUS" = "cancelled" ]; then
+            STATUS="⚠️ CANCELLED"
+          else
+            STATUS="❌ FAILED"
+          fi
+
+          TIME=$(TZ=Asia/Kolkata date '+%d-%m-%Y %I:%M:%S %p IST')
+
+          URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          MESSAGE=$(printf "📊 AST DAILY SCANNER\n\nStatus: %s\nScript: start_here.py\nTime: %s\n\nExecution logs:\n%s" "$STATUS" "$TIME" "$URL")
+
+          curl --silent --show-error --fail \
+            --max-time 30 \
+            --retry 2 \
+            -X POST \
+            "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MESSAGE}"
