@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Prepare Linux dependencies
+      - name: Prepare compatible dependencies
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -39,7 +39,16 @@ jobs:
           else:
               content = raw.decode("utf-8-sig")
 
-          excluded = ("pywin32", "backports.zoneinfo", "pypiwin32")
+          excluded = (
+              "pywin32",
+              "backports.zoneinfo",
+              "pypiwin32",
+              "numpy==",
+              "pandas==",
+              "scipy==",
+              "pandas-ta-classic",
+              "pandas_ta_classic"
+          )
 
           requirements = [
               line.strip()
@@ -47,12 +56,19 @@ jobs:
               if not line.strip().lower().startswith(excluded)
           ]
 
+          requirements.extend([
+              "numpy==2.2.6",
+              "pandas==2.2.3",
+              "scipy==1.15.3",
+              "pandas-ta-classic==0.3.15"
+          ])
+
           Path("requirements-linux.txt").write_text(
               "\n".join(requirements),
               encoding="utf-8"
           )
 
-          print("Filtered requirements:")
+          print("Compatible requirements:")
           print("\n".join(requirements))
           PY
 
@@ -60,6 +76,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-linux.txt
+          python -m pip check
+
+      - name: Verify libraries
+        run: |
+          python -c "import numpy; print('NumPy:', numpy.__version__)"
+          python -c "import pandas; print('Pandas:', pandas.__version__)"
+          python -c "import scipy; print('SciPy:', scipy.__version__)"
+          python -c "import pandas_ta_classic; print('TA library loaded')"
 
       - name: Run start_here.py
         run: |
