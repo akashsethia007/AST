@@ -6,7 +6,11 @@ name: Daily AST Execution
     - cron: "30 2 * * *"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: daily-ast
+  cancel-in-progress: false
 
 jobs:
   execute:
@@ -20,10 +24,18 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: true
 
       - uses: actions/setup-python@v6
         with:
           python-version: "3.10"
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Prepare compatible dependencies
         run: |
@@ -67,9 +79,6 @@ jobs:
               "\n".join(requirements),
               encoding="utf-8"
           )
-
-          print("Compatible requirements:")
-          print("\n".join(requirements))
           PY
 
       - name: Install dependencies
@@ -77,13 +86,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-linux.txt
           python -m pip check
-
-      - name: Verify libraries
-        run: |
-          python -c "import numpy; print('NumPy:', numpy.__version__)"
-          python -c "import pandas; print('Pandas:', pandas.__version__)"
-          python -c "import scipy; print('SciPy:', scipy.__version__)"
-          python -c "import pandas_ta_classic; print('TA library loaded')"
+          rm requirements-linux.txt
 
       - name: Run start_here.py
         run: |
@@ -91,3 +94,8 @@ jobs:
           test -n "$SCRIPT"
           echo "Executing $SCRIPT"
           python "$SCRIPT"
+
+      - name: Verify Git status
+        run: |
+          git status
+          git log -1 --oneline
