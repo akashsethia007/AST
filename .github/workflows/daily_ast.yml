@@ -16,6 +16,7 @@ jobs:
     env:
       TZ: Asia/Kolkata
       PYTHONPATH: ${{ github.workspace }}
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - uses: actions/checkout@v5
@@ -24,14 +25,45 @@ jobs:
         with:
           python-version: "3.10"
 
+      - name: Prepare Linux dependencies
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          raw = Path("requirements.txt").read_bytes()
+
+          if raw.startswith((b'\xff\xfe', b'\xfe\xff')):
+              content = raw.decode("utf-16")
+          elif b'\x00' in raw:
+              content = raw.decode("utf-16-le")
+          else:
+              content = raw.decode("utf-8-sig")
+
+          excluded = ("pywin32", "backports.zoneinfo", "pypiwin32")
+
+          requirements = [
+              line.strip()
+              for line in content.splitlines()
+              if not line.strip().lower().startswith(excluded)
+          ]
+
+          Path("requirements-linux.txt").write_text(
+              "\n".join(requirements),
+              encoding="utf-8"
+          )
+
+          print("Filtered requirements:")
+          print("\n".join(requirements))
+          PY
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          sed '/^pywin32==/d; /^backports.zoneinfo==/d' requirements.txt > requirements-linux.txt
-          pip install -r requirements-linux.txt
+          python -m pip install -r requirements-linux.txt
 
       - name: Run start_here.py
         run: |
           SCRIPT=$(find . -name start_here.py -type f -print -quit)
           test -n "$SCRIPT"
+          echo "Executing $SCRIPT"
           python "$SCRIPT"
