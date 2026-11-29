@@ -3,7 +3,7 @@ name: Daily AST Execution
 "on":
   workflow_dispatch: {}
   schedule:
-    - cron: "35 3 * * *"
+    - cron: "35 2 * * *"
 
 jobs:
   execute:
