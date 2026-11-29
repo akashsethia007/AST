@@ -117,9 +117,11 @@ jobs:
 
           TIME=$(TZ=Asia/Kolkata date '+%d-%m-%Y %I:%M:%S %p IST')
 
-          URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          RESULTS_URL="https://github.com/akashsethia007/AST/tree/main/results"
 
-          MESSAGE=$(printf "📊 AST DAILY SCANNER\n\nStatus: %s\nScript: start_here.py\nTime: %s\n\nExecution logs:\n%s" "$STATUS" "$TIME" "$URL")
+          LOGS_URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          MESSAGE=$(printf "📊 AST DAILY SCANNER\n\nStatus: %s\nScript: start_here.py\nTime: %s\n\n📈 Scanner Results:\n%s\n\n📋 Execution Logs:\n%s" "$STATUS" "$TIME" "$RESULTS_URL" "$LOGS_URL")
 
           curl --silent --show-error --fail \
             --max-time 30 \
