@@ -3,7 +3,7 @@ name: Daily AST Execution
 "on":
   workflow_dispatch: {}
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "0 3 * * *"
 
 permissions:
   contents: write
