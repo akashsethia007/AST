@@ -57,10 +57,6 @@ _WORKERS = 50
 # Per-batch worker
 # ---------------------------------------------------------------------------
 def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
-    """Download history for `batch` tickers and compute all indicators.
-
-    Returns a list of result dicts (one per successfully processed ticker).
-    """
     hist_map = getHistDataBatch(batch, hist_date)
     results = []
 
