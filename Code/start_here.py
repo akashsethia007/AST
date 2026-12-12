@@ -121,10 +121,31 @@ def main():
     # --- Load or build the stock universe ---
     if PATH_500_LIST.is_file():
         print(f"INFO  :: Stock list already compiled for {DT}")
-        ticker_list = pd.read_csv(PATH_500_LIST)['Stock_Symbols'].tolist()
+        stock_df = pd.read_csv(PATH_500_LIST)
+        ticker_list = stock_df['Stock_Symbols'].tolist()
     else:
         print(f"INFO  :: Building stock list for {DT}")
-        ticker_list = update500tickers()
+        update500tickers()
+        stock_df = pd.read_csv(PATH_500_LIST)
+        ticker_list = stock_df['Stock_Symbols'].tolist()
+
+    # Build rank → cap_category lookup
+    def _cap_category(rank) -> str:
+        try:
+            r = int(rank)
+        except (TypeError, ValueError):
+            return '0'
+        if r <= 100:   return 'L'
+        if r <= 250:   return 'M'
+        if r <= 500:   return 'S'
+        if r <= 600:   return 'Z'
+        return '0'
+
+    if 'Rank' in stock_df.columns:
+        rank_map = dict(zip(stock_df['Stock_Symbols'], stock_df['Rank']))
+    else:
+        rank_map = {}
+
     print(f"INFO  :: {len(ticker_list)} tickers loaded at {datetime.now()}")
 
     # --- Split tickers into batches ---
@@ -154,6 +175,10 @@ def main():
 
     print(f"INFO  :: Calculations done at {datetime.now()} "
           f"— {len(indicator_signals)}/{total_tickers} successful")
+
+    # --- Stamp cap_category onto each result ---
+    for s in indicator_signals:
+        s['cap_category'] = _cap_category(rank_map.get(s['ticker']))
 
     # --- Summary log ---
     st73         = [s['ticker'] for s in indicator_signals if s['st73_signal']    == 1]

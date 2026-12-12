@@ -75,12 +75,16 @@ def update500tickers() -> list[str]:
 
     mcap_df = pd.DataFrame(market_caps)
     mcap_df.sort_values('Market_Cap', ascending=False, inplace=True)
+    mcap_df = mcap_df.reset_index(drop=True)
+    mcap_df['Rank'] = mcap_df.index + 1
 
-    top_symbols = mcap_df.head(600)['Symbol'].str.split('.').str[0].tolist()
+    top_df = mcap_df.head(600).copy()
+    top_df['Stock_Symbols'] = top_df['Symbol'].str.split('.').str[0]
+    top_symbols = top_df['Stock_Symbols'].tolist()
 
     out_path = DATA_DIR / f"{DT}_stockList.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({'Stock_Symbols': top_symbols}).to_csv(out_path, index=False)
+    top_df[['Stock_Symbols', 'Rank']].to_csv(out_path, index=False)
     print(f"INFO  :: Stock list saved to {out_path}")
 
     return top_symbols
