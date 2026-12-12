@@ -1,34 +1,57 @@
 from __future__ import annotations
 
+import time
+import requests
 from pathlib import Path
 from datetime import datetime
 
 import pandas as pd
-import yfinance as yf
 from nselib import capital_market
 
 DT = datetime.today().strftime('%Y%m%d')
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "nifty500list"
 
-# Number of symbols to query in a single yfinance batch call
 _BATCH_SIZE = 100
+
+_YF_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept": "application/json",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+
+def _fetch_mcap(symbol_ns: str) -> int | None:
+    """Fetch market cap for one symbol directly from Yahoo Finance quoteSummary API."""
+    url = f"https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol_ns}"
+    params = {"modules": "summaryDetail"}
+    for attempt in range(3):
+        try:
+            resp = requests.get(url, headers=_YF_HEADERS, params=params, timeout=10)
+            if resp.status_code == 429:
+                time.sleep(5 * (attempt + 1))
+                continue
+            if resp.status_code != 200:
+                return None
+            data = resp.json()
+            mcap = (data.get("quoteSummary", {})
+                        .get("result", [{}])[0]
+                        .get("summaryDetail", {})
+                        .get("marketCap", {})
+                        .get("raw"))
+            return mcap
+        except Exception:
+            time.sleep(2)
+    return None
 
 
 def _fetch_mcaps_batch(symbols: list[str]) -> list[dict]:
-    """Fetch market caps for a batch of symbols using yf.Tickers (single HTTP session)."""
+    """Fetch market caps for a batch of .NS symbols."""
     results = []
-    try:
-        tickers_obj = yf.Tickers(' '.join(symbols))
-        for sym in symbols:
-            try:
-                mcap = tickers_obj.tickers[sym].info.get('marketCap')
-                results.append({"Symbol": sym, "Market_Cap": mcap})
-            except Exception:
-                results.append({"Symbol": sym, "Market_Cap": None})
-    except Exception as e:
-        print(f"ERROR :: Batch mcap fetch failed: {e}")
-        # Fall back: return Nones so we don't lose the symbols entirely
-        results = [{"Symbol": s, "Market_Cap": None} for s in symbols]
+    for sym in symbols:
+        mcap = _fetch_mcap(sym)
+        results.append({"Symbol": sym, "Market_Cap": mcap})
+        time.sleep(0.15)
     return results
 
 
@@ -39,7 +62,6 @@ def update500tickers() -> list[str]:
     eq_symbols = list(eq['SYMBOL'] + '.NS')
     print(f"INFO  :: Total NSE stocks fetched: {len(eq_symbols)}")
 
-    # Batch all symbols — far fewer HTTP round-trips than one-by-one
     market_caps = []
     total_batches = (len(eq_symbols) + _BATCH_SIZE - 1) // _BATCH_SIZE
     for batch_num, start in enumerate(range(0, len(eq_symbols), _BATCH_SIZE), start=1):
@@ -54,7 +76,6 @@ def update500tickers() -> list[str]:
     mcap_df = pd.DataFrame(market_caps)
     mcap_df.sort_values('Market_Cap', ascending=False, inplace=True)
 
-    # Strip ".NS" suffix for consistency with the rest of the pipeline
     top_symbols = mcap_df.head(600)['Symbol'].str.split('.').str[0].tolist()
 
     out_path = DATA_DIR / f"{DT}_stockList.csv"
