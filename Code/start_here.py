@@ -40,8 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DT   = datetime.today().strftime('%Y%m%d')
 
 PATH_500_LIST      = ROOT / "data" / "nifty500list" / f"{DT}_stockList.csv"
-PATH_START_SIGNAL  = ROOT / "data" / "start"        / f"{DT}_start_signal.csv"
-PATH_FINISH_SIGNAL = ROOT / "data" / "start"        / f"{DT}_finish_signal.csv"
+PATH_RUN_LOG       = ROOT / "data" / "start"        / f"{DT}_run_log.csv"
 PATH_IND_SIGNALS   = ROOT / "data" / "indicator_signals" / f"{DT}_indicator_signals.csv"
 
 # How many threads to use for batch processing.
@@ -110,11 +109,21 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
+# Run log helper — appends a row instead of overwriting
+# ---------------------------------------------------------------------------
+def _append_run_log(path: str, line: str):
+    import os
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'a') as f:
+        f.write(line + '\n')
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 def main():
     print(f"INFO  :: Execution started at {datetime.now()}")
-    writeFiles(str(PATH_START_SIGNAL), str(datetime.now()))
+    writeFiles(str(PATH_RUN_LOG), f"start,{datetime.now()}")
 
     _today, hist_date = set_dates(400)
 
@@ -220,7 +229,7 @@ def main():
     else:
         print("INFO  :: No ST72 signals today")
 
-    writeFiles(str(PATH_FINISH_SIGNAL), str(datetime.now()))
+    _append_run_log(str(PATH_RUN_LOG), f"finish,{datetime.now()}")
     print(f"INFO  :: Execution finished at {datetime.now()}")
 
 
@@ -238,7 +247,7 @@ def git_activity():
 # Entry point
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    if PATH_FINISH_SIGNAL.is_file():
+    if PATH_RUN_LOG.is_file() and "finish" in PATH_RUN_LOG.read_text():
         print(f"INFO  :: Already completed execution for {DT}")
     else:
         main()
