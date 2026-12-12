@@ -1,10 +1,10 @@
 curl https://api.kite.trade/orders/regular \
   -H "X-Kite-Version: 3" \
   -H "Authorization: token api_key:kite" \
-  -d "tradingsymbol=AHLEAST" \
+  -d "tradingsymbol=DBREALTY" \
   -d "exchange=NSE" \
   -d "transaction_type=BUY" \
   -d "order_type=MARKET" \
-  -d "quantity=7" \
+  -d "quantity=12" \
   -d "product=CNC" \
   -d "validity=DAY"
