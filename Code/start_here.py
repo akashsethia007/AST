@@ -42,7 +42,7 @@ DT   = datetime.today().strftime('%Y%m%d')
 PATH_500_LIST      = ROOT / "data" / "nifty500list" / f"{DT}_stockList.csv"
 PATH_START_SIGNAL  = ROOT / "data" / "start"        / f"{DT}_start_signal.csv"
 PATH_FINISH_SIGNAL = ROOT / "data" / "start"        / f"{DT}_finish_signal.csv"
-PATH_IND_SIGNALS   = ROOT / "indicator_signals"     / f"{DT}_indicator_signals.csv"
+PATH_IND_SIGNALS   = ROOT / "data" / "indicator_signals" / f"{DT}_indicator_signals.csv"
 
 # How many threads to use for batch processing.
 # Each thread fetches a batch of BATCH_SIZE tickers in one HTTP call.
@@ -88,6 +88,12 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
                 st72_signal, st72_val = -1, -1
 
             above_200 = int(close_price > dma_200)
+            all_signals = int(
+                st73_signal == 1 and
+                st72_signal == 1 and
+                dma_change  == 1 and
+                above_200   == 1
+            )
             results.append({
                 "ticker":          ticker,
                 "close_price":     close_price,
@@ -101,6 +107,7 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
                 "st72_above_200":  int(st72_signal == 1 and above_200),
                 "dma10_crossover": dma_change,
                 "above_200":       above_200,
+                "all_signals":     all_signals,
                 "date":            DT,
             })
         except Exception as e:
@@ -161,12 +168,14 @@ def main():
     st72         = [s['ticker'] for s in indicator_signals if s['st72_signal']    == 1]
     st72_above   = [s['ticker'] for s in indicator_signals if s['st72_above_200'] == 1]
     dma_cross    = [s['ticker'] for s in indicator_signals if s['dma10_crossover']== 1]
+    all_sigs     = [s['ticker'] for s in indicator_signals if s['all_signals']    == 1]
 
     print(f"INFO  :: ST73 stocks          : {st73}")
     print(f"INFO  :: ST73 + above 200 DMA : {st73_above}")
     print(f"INFO  :: ST72 stocks          : {st72}")
     print(f"INFO  :: ST72 + above 200 DMA : {st72_above}")
     print(f"INFO  :: 10 DMA crossover     : {dma_cross}")
+    print(f"INFO  :: ALL signals active   : {all_sigs}")
 
     # --- Persist all results to a single file ---
     try:

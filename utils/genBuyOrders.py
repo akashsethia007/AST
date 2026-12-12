@@ -12,7 +12,8 @@ def gen_buy_orders(st_stocks):
     """Generate Zerodha Kite curl buy-order commands for each customer."""
     cust_txn = pd.read_csv(_CUSTOMERS_PATH, sep=';', engine='python')
     dt = datetime.today().strftime('%Y%m%d')
-    out_dir = Path(__file__).resolve().parents[1] / "transactions" / dt
+    out_dir = Path(__file__).resolve().parents[1] / "transactions"
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     for _, row in cust_txn.iterrows():
         api_key = row['broker']
@@ -36,5 +37,5 @@ def gen_buy_orders(st_stocks):
             )
             order_list.append(order)
 
-        path = out_dir / f"{row['custid']}.csv"
+        path = out_dir / f"{dt}_{row['custid']}.csv"
         writeFiles(str(path), order_list)
