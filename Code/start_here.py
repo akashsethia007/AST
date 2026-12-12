@@ -68,12 +68,8 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
             rolling_200 = close.rolling(200).mean()
 
             close_price      = round(float(close.iloc[-1]), 2)
-            prev_close_price = float(close.iloc[-2])
             dma_10           = round(float(rolling_10.iloc[-1]), 2)
-            prev_dma_10      = round(float(rolling_10.iloc[-2]), 2)
             dma_200          = round(float(rolling_200.iloc[-1]), 2)
-
-            dma_change = 1 if (prev_close_price < prev_dma_10 and close_price > dma_10) else 0
 
             try:
                 st73_signal, st73_val = generate_st_signal(
@@ -91,7 +87,6 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
             all_signals = int(
                 st73_signal == 1 and
                 st72_signal == 1 and
-                dma_change  == 1 and
                 above_200   == 1
             )
             results.append({
@@ -105,7 +100,6 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
                 "st72_signal":     st72_signal,
                 "st72_value":      st72_val,
                 "st72_above_200":  int(st72_signal == 1 and above_200),
-                "dma10_crossover": dma_change,
                 "above_200":       above_200,
                 "all_signals":     all_signals,
                 "date":            DT,
@@ -167,14 +161,12 @@ def main():
     st73_above   = [s['ticker'] for s in indicator_signals if s['st73_above_200'] == 1]
     st72         = [s['ticker'] for s in indicator_signals if s['st72_signal']    == 1]
     st72_above   = [s['ticker'] for s in indicator_signals if s['st72_above_200'] == 1]
-    dma_cross    = [s['ticker'] for s in indicator_signals if s['dma10_crossover']== 1]
     all_sigs     = [s['ticker'] for s in indicator_signals if s['all_signals']    == 1]
 
     print(f"INFO  :: ST73 stocks          : {st73}")
     print(f"INFO  :: ST73 + above 200 DMA : {st73_above}")
     print(f"INFO  :: ST72 stocks          : {st72}")
     print(f"INFO  :: ST72 + above 200 DMA : {st72_above}")
-    print(f"INFO  :: 10 DMA crossover     : {dma_cross}")
     print(f"INFO  :: ALL signals active   : {all_sigs}")
 
     # --- Persist all results to a single file ---
