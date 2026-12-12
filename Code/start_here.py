@@ -100,7 +100,6 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
                 "st72_signal":     st72_signal,
                 "st72_value":      st72_val,
                 "st72_above_200":  int(st72_signal == 1 and above_200),
-                "above_200":       above_200,
                 "all_signals":     all_signals,
                 "date":            DT,
             })
