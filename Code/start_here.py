@@ -171,7 +171,7 @@ def main():
     # --- Persist only stocks with at least one signal active ---
     signals_to_write = [
         s for s in indicator_signals
-        if s['st73_signal'] == 1 or s['st72_signal'] == 1 or s['above_200'] == 1
+        if s['st73_signal'] == 1 or s['st72_signal'] == 1
     ]
     try:
         writeSTFiles(str(PATH_IND_SIGNALS), signals_to_write)
