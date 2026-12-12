@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 # Ensure the project root (parent of Code/) is on sys.path so `utils` is importable
+# C:\Users\User\PycharmProjects\AST\.venv\Scripts\python.exe C:\Users\User\PycharmProjects\AST\Code\start_here.py
 # regardless of which directory the script is launched from.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -38,11 +39,6 @@ for _name in ('yfinance', 'peewee'):
 ROOT = Path(__file__).resolve().parents[1]
 DT   = datetime.today().strftime('%Y%m%d')
 
-PATH_ST73          = ROOT / "data" / "st"           / f"{DT}_st73.csv"
-PATH_ST72          = ROOT / "data" / "st"           / f"{DT}_st72.csv"
-PATH_ST73_DMA      = ROOT / "data" / "st"           / f"{DT}_st73_dma.csv"
-PATH_ST72_DMA      = ROOT / "data" / "st"           / f"{DT}_st72_dma.csv"
-PATH_DMA_CHANGE    = ROOT / "data" / "10dma"        / f"{DT}_10dma.csv"
 PATH_500_LIST      = ROOT / "data" / "nifty500list" / f"{DT}_stockList.csv"
 PATH_START_SIGNAL  = ROOT / "data" / "start"        / f"{DT}_start_signal.csv"
 PATH_FINISH_SIGNAL = ROOT / "data" / "start"        / f"{DT}_finish_signal.csv"
@@ -91,16 +87,21 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
             except Exception:
                 st72_signal, st72_val = -1, -1
 
+            above_200 = int(close_price > dma_200)
             results.append({
-                "ticker":       ticker,
-                "st73_signal":  st73_signal,
-                "st73_value":   st73_val,
-                "st72_signal":  st72_signal,
-                "st72_value":   st72_val,
-                "close_price":  close_price,
-                "DMA_200":      dma_200,
-                "DMA10":        dma_10,
-                "10DMA_change": dma_change,
+                "ticker":          ticker,
+                "close_price":     close_price,
+                "DMA_10":          dma_10,
+                "DMA_200":         dma_200,
+                "st73_signal":     st73_signal,
+                "st73_value":      st73_val,
+                "st73_above_200":  int(st73_signal == 1 and above_200),
+                "st72_signal":     st72_signal,
+                "st72_value":      st72_val,
+                "st72_above_200":  int(st72_signal == 1 and above_200),
+                "dma10_crossover": dma_change,
+                "above_200":       above_200,
+                "date":            DT,
             })
         except Exception as e:
             print(f"ERROR :: Indicator calculation failed for {ticker}: {e}")
@@ -154,74 +155,41 @@ def main():
     print(f"INFO  :: Calculations done at {datetime.now()} "
           f"— {len(indicator_signals)}/{total_tickers} successful")
 
-    # --- Filter into signal buckets ---
-    st_73_stocks, st_73_dma_stocks = [], []
-    st_72_stocks, st_72_dma_stocks = [], []
-    dma_change_stocks = []
+    # --- Summary log ---
+    st73         = [s['ticker'] for s in indicator_signals if s['st73_signal']    == 1]
+    st73_above   = [s['ticker'] for s in indicator_signals if s['st73_above_200'] == 1]
+    st72         = [s['ticker'] for s in indicator_signals if s['st72_signal']    == 1]
+    st72_above   = [s['ticker'] for s in indicator_signals if s['st72_above_200'] == 1]
+    dma_cross    = [s['ticker'] for s in indicator_signals if s['dma10_crossover']== 1]
 
-    for sig in indicator_signals:
-        base = {
-            "ticker":      sig['ticker'],
-            "close_price": sig['close_price'],
-            "DMA_200":     sig['DMA_200'],
-            "DMA_10":      sig['DMA10'],
-            "datee":       DT,
-        }
-        above_200 = sig['close_price'] > sig['DMA_200']
+    print(f"INFO  :: ST73 stocks          : {st73}")
+    print(f"INFO  :: ST73 + above 200 DMA : {st73_above}")
+    print(f"INFO  :: ST72 stocks          : {st72}")
+    print(f"INFO  :: ST72 + above 200 DMA : {st72_above}")
+    print(f"INFO  :: 10 DMA crossover     : {dma_cross}")
 
-        if sig['st73_signal'] == 1:
-            entry = {**base, "st73_value": sig['st73_value']}
-            st_73_stocks.append(entry)
-            if above_200:
-                st_73_dma_stocks.append(entry)
-
-        if sig['st72_signal'] == 1:
-            entry = {**base, "st72_value": sig['st72_value']}
-            st_72_stocks.append(entry)
-            if above_200:
-                st_72_dma_stocks.append(entry)
-
-        if sig['10DMA_change'] == 1:
-            dma_change_stocks.append({
-                **base,
-                "st73_value": sig['st73_value'],
-                "st72_value": sig['st72_value'],
-            })
-
-    print(f"INFO  :: ST73 stocks          : {[s['ticker'] for s in st_73_stocks]}")
-    print(f"INFO  :: ST73 + above 200 DMA : {[s['ticker'] for s in st_73_dma_stocks]}")
-    print(f"INFO  :: ST72 stocks          : {[s['ticker'] for s in st_72_stocks]}")
-    print(f"INFO  :: ST72 + above 200 DMA : {[s['ticker'] for s in st_72_dma_stocks]}")
-    print(f"INFO  :: 10 DMA crossover     : {[s['ticker'] for s in dma_change_stocks]}")
-
-    # --- Persist results ---
+    # --- Persist all results to a single file ---
     try:
         writeSTFiles(str(PATH_IND_SIGNALS), indicator_signals)
+        print(f"INFO  :: Wrote {len(indicator_signals)} rows → {PATH_IND_SIGNALS}")
     except Exception as e:
         print(f"ERROR :: Could not write indicator signals: {e}")
 
-    if st_73_stocks:
-        writeSTFiles(str(PATH_ST73), st_73_stocks)
-        if st_73_dma_stocks:
-            writeSTFiles(str(PATH_ST73_DMA), st_73_dma_stocks)
+    # --- Buy orders for any ST signal ---
+    st73_stocks = [s for s in indicator_signals if s['st73_signal'] == 1]
+    st72_stocks = [s for s in indicator_signals if s['st72_signal'] == 1]
+
+    if st73_stocks:
         print("INFO  :: Generating buy orders for ST73")
-        gen_buy_orders(st_73_stocks)
+        gen_buy_orders(st73_stocks)
     else:
         print("INFO  :: No ST73 signals today")
 
-    if st_72_stocks:
-        writeSTFiles(str(PATH_ST72), st_72_stocks)
-        if st_72_dma_stocks:
-            writeSTFiles(str(PATH_ST72_DMA), st_72_dma_stocks)
+    if st72_stocks:
         print("INFO  :: Generating buy orders for ST72")
-        gen_buy_orders(st_72_stocks)
+        gen_buy_orders(st72_stocks)
     else:
         print("INFO  :: No ST72 signals today")
-
-    if dma_change_stocks:
-        writeSTFiles(str(PATH_DMA_CHANGE), dma_change_stocks)
-    else:
-        print("INFO  :: No 10 DMA crossovers today")
 
     writeFiles(str(PATH_FINISH_SIGNAL), str(datetime.now()))
     print(f"INFO  :: Execution finished at {datetime.now()}")
