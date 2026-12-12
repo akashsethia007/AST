@@ -22,6 +22,7 @@ from utils.get500tickers import update500tickers
 from utils.getHistData import getHistDataBatch, BATCH_SIZE
 from utils.set_date import set_dates
 from utils.st_calculator import st_value
+from utils.updateHoldings import update_holdings
 from utils.writeFiles import writeFiles
 from utils.writeSTFiles import writeSTFiles
 
@@ -212,6 +213,13 @@ def main():
         print(f"INFO  :: Wrote {len(signals_to_write)} rows (any flag=1) → {PATH_IND_SIGNALS}")
     except Exception as e:
         print(f"ERROR :: Could not write indicator signals: {e}")
+
+    # --- Update master holdings sheet ---
+    all_st_signals = [s for s in indicator_signals if s['st73_signal'] == 1 or s['st72_signal'] == 1]
+    try:
+        update_holdings(all_st_signals, DT)
+    except Exception as e:
+        print(f"ERROR :: Could not update holdings: {e}")
 
     # --- Buy orders for any ST signal ---
     st73_stocks = [s for s in indicator_signals if s['st73_signal'] == 1]
