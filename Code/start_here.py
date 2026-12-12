@@ -169,10 +169,14 @@ def main():
     print(f"INFO  :: ST72 + above 200 DMA : {st72_above}")
     print(f"INFO  :: ALL signals active   : {all_sigs}")
 
-    # --- Persist all results to a single file ---
+    # --- Persist only stocks with at least one signal active ---
+    signals_to_write = [
+        s for s in indicator_signals
+        if s['st73_signal'] == 1 or s['st72_signal'] == 1 or s['above_200'] == 1
+    ]
     try:
-        writeSTFiles(str(PATH_IND_SIGNALS), indicator_signals)
-        print(f"INFO  :: Wrote {len(indicator_signals)} rows → {PATH_IND_SIGNALS}")
+        writeSTFiles(str(PATH_IND_SIGNALS), signals_to_write)
+        print(f"INFO  :: Wrote {len(signals_to_write)} rows (any flag=1) → {PATH_IND_SIGNALS}")
     except Exception as e:
         print(f"ERROR :: Could not write indicator signals: {e}")
 
