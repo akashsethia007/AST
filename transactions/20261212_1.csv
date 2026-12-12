@@ -1,0 +1,50 @@
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=ASAHISONG" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=27" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=AHLEAST" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=71" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=DHARMAJ" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=40" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=BUILDPRO" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=60" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=DBREALTY" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=118" \
+  -d "product=CNC" \
+  -d "validity=DAY"
