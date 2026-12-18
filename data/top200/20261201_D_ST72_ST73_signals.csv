@@ -1,0 +1,5 @@
+rank,ticker,date,st_config,flip_date,close_price,st_value,ema_50,ema_200,above_ema50,above_ema200,above_both,confirmed_all_configs,pct_return,total_pnl
+1,ANKITMETAL,20261201,ST73,2026-11-27,1.82,1.73,1.92,1.77,False,True,False,False,40.7,4069.54
+2,AEGISLOG,20261201,ST72,2026-11-27,1286.5,1186.69,1253.78,1095.53,True,True,True,False,25.15,2515.28
+3,DBOL,20261201,ST72,2026-11-27,153.83,137.91,133.22,118.66,True,True,True,False,18.67,1866.84
+4,ARKADE,20261201,ST72,2026-11-27,113.89,105.54,114.93,120.51,False,False,False,False,11.52,1152.48
