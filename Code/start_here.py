@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 # Ensure the project root (parent of Code/) is on sys.path so `utils` is importable
+# C:\Users\User\PycharmProjects\AST\.venv\Scripts\python.exe C:\Users\User\PycharmProjects\AST\Code\start_here.py
 # regardless of which directory the script is launched from.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -21,6 +22,7 @@ from utils.get500tickers import update500tickers
 from utils.getHistData import getHistDataBatch, BATCH_SIZE
 from utils.set_date import set_dates
 from utils.st_calculator import st_value
+from utils.updateHoldings import update_holdings
 from utils.writeFiles import writeFiles
 from utils.writeSTFiles import writeSTFiles
 
@@ -38,15 +40,9 @@ for _name in ('yfinance', 'peewee'):
 ROOT = Path(__file__).resolve().parents[1]
 DT   = datetime.today().strftime('%Y%m%d')
 
-PATH_ST73          = ROOT / "data" / "st"           / f"{DT}_st73.csv"
-PATH_ST72          = ROOT / "data" / "st"           / f"{DT}_st72.csv"
-PATH_ST73_DMA      = ROOT / "data" / "st"           / f"{DT}_st73_dma.csv"
-PATH_ST72_DMA      = ROOT / "data" / "st"           / f"{DT}_st72_dma.csv"
-PATH_DMA_CHANGE    = ROOT / "data" / "10dma"        / f"{DT}_10dma.csv"
 PATH_500_LIST      = ROOT / "data" / "nifty500list" / f"{DT}_stockList.csv"
-PATH_START_SIGNAL  = ROOT / "data" / "start"        / f"{DT}_start_signal.csv"
-PATH_FINISH_SIGNAL = ROOT / "data" / "start"        / f"{DT}_finish_signal.csv"
-PATH_IND_SIGNALS   = ROOT / "indicator_signals"     / f"{DT}_indicator_signals.csv"
+PATH_RUN_LOG       = ROOT / "data" / "start"        / f"{DT}_run_log.csv"
+PATH_IND_SIGNALS   = ROOT / "data" / "indicator_signals" / f"{DT}_indicator_signals.csv"
 
 # How many threads to use for batch processing.
 # Each thread fetches a batch of BATCH_SIZE tickers in one HTTP call.
@@ -57,10 +53,6 @@ _WORKERS = 50
 # Per-batch worker
 # ---------------------------------------------------------------------------
 def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
-    """Download history for `batch` tickers and compute all indicators.
-
-    Returns a list of result dicts (one per successfully processed ticker).
-    """
     hist_map = getHistDataBatch(batch, hist_date)
     results = []
 
@@ -76,12 +68,8 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
             rolling_200 = close.rolling(200).mean()
 
             close_price      = round(float(close.iloc[-1]), 2)
-            prev_close_price = float(close.iloc[-2])
             dma_10           = round(float(rolling_10.iloc[-1]), 2)
-            prev_dma_10      = round(float(rolling_10.iloc[-2]), 2)
             dma_200          = round(float(rolling_200.iloc[-1]), 2)
-
-            dma_change = 1 if (prev_close_price < prev_dma_10 and close_price > dma_10) else 0
 
             try:
                 st73_signal, st73_val = generate_st_signal(
@@ -95,16 +83,25 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
             except Exception:
                 st72_signal, st72_val = -1, -1
 
+            above_200 = int(close_price > dma_200)
+            all_signals = int(
+                st73_signal == 1 and
+                st72_signal == 1 and
+                above_200   == 1
+            )
             results.append({
-                "ticker":       ticker,
-                "st73_signal":  st73_signal,
-                "st73_value":   st73_val,
-                "st72_signal":  st72_signal,
-                "st72_value":   st72_val,
-                "close_price":  close_price,
-                "DMA_200":      dma_200,
-                "DMA10":        dma_10,
-                "10DMA_change": dma_change,
+                "ticker":          ticker,
+                "close_price":     close_price,
+                "DMA_10":          dma_10,
+                "DMA_200":         dma_200,
+                "st73_signal":     st73_signal,
+                "st73_value":      st73_val,
+                "st73_above_200":  int(st73_signal == 1 and above_200),
+                "st72_signal":     st72_signal,
+                "st72_value":      st72_val,
+                "st72_above_200":  int(st72_signal == 1 and above_200),
+                "all_signals":     all_signals,
+                "date":            DT,
             })
         except Exception as e:
             print(f"ERROR :: Indicator calculation failed for {ticker}: {e}")
@@ -113,21 +110,52 @@ def _process_batch(batch: list[str], hist_date: str) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
+# Run log helper — appends a row instead of overwriting
+# ---------------------------------------------------------------------------
+def _append_run_log(path: str, line: str):
+    import os
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'a') as f:
+        f.write(line + '\n')
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 def main():
     print(f"INFO  :: Execution started at {datetime.now()}")
-    writeFiles(str(PATH_START_SIGNAL), str(datetime.now()))
+    writeFiles(str(PATH_RUN_LOG), f"start,{datetime.now()}")
 
     _today, hist_date = set_dates(400)
 
     # --- Load or build the stock universe ---
     if PATH_500_LIST.is_file():
         print(f"INFO  :: Stock list already compiled for {DT}")
-        ticker_list = pd.read_csv(PATH_500_LIST)['Stock_Symbols'].tolist()
+        stock_df = pd.read_csv(PATH_500_LIST)
+        ticker_list = stock_df['Stock_Symbols'].tolist()
     else:
         print(f"INFO  :: Building stock list for {DT}")
-        ticker_list = update500tickers()
+        update500tickers()
+        stock_df = pd.read_csv(PATH_500_LIST)
+        ticker_list = stock_df['Stock_Symbols'].tolist()
+
+    # Build rank → cap_category lookup
+    def _cap_category(rank) -> str:
+        try:
+            r = int(rank)
+        except (TypeError, ValueError):
+            return '0'
+        if r <= 100:   return 'L'
+        if r <= 250:   return 'M'
+        if r <= 500:   return 'S'
+        if r <= 600:   return 'Z'
+        return '0'
+
+    if 'Rank' in stock_df.columns:
+        rank_map = dict(zip(stock_df['Stock_Symbols'], stock_df['Rank']))
+    else:
+        rank_map = {}
+
     print(f"INFO  :: {len(ticker_list)} tickers loaded at {datetime.now()}")
 
     # --- Split tickers into batches ---
@@ -158,76 +186,58 @@ def main():
     print(f"INFO  :: Calculations done at {datetime.now()} "
           f"— {len(indicator_signals)}/{total_tickers} successful")
 
-    # --- Filter into signal buckets ---
-    st_73_stocks, st_73_dma_stocks = [], []
-    st_72_stocks, st_72_dma_stocks = [], []
-    dma_change_stocks = []
+    # --- Stamp cap_category onto each result ---
+    for s in indicator_signals:
+        s['cap_category'] = _cap_category(rank_map.get(s['ticker']))
 
-    for sig in indicator_signals:
-        base = {
-            "ticker":      sig['ticker'],
-            "close_price": sig['close_price'],
-            "DMA_200":     sig['DMA_200'],
-            "DMA_10":      sig['DMA10'],
-            "datee":       DT,
-        }
-        above_200 = sig['close_price'] > sig['DMA_200']
+    # --- Summary log ---
+    st73         = [s['ticker'] for s in indicator_signals if s['st73_signal']    == 1]
+    st73_above   = [s['ticker'] for s in indicator_signals if s['st73_above_200'] == 1]
+    st72         = [s['ticker'] for s in indicator_signals if s['st72_signal']    == 1]
+    st72_above   = [s['ticker'] for s in indicator_signals if s['st72_above_200'] == 1]
+    all_sigs     = [s['ticker'] for s in indicator_signals if s['all_signals']    == 1]
 
-        if sig['st73_signal'] == 1:
-            entry = {**base, "st73_value": sig['st73_value']}
-            st_73_stocks.append(entry)
-            if above_200:
-                st_73_dma_stocks.append(entry)
+    print(f"INFO  :: ST73 stocks          : {st73}")
+    print(f"INFO  :: ST73 + above 200 DMA : {st73_above}")
+    print(f"INFO  :: ST72 stocks          : {st72}")
+    print(f"INFO  :: ST72 + above 200 DMA : {st72_above}")
+    print(f"INFO  :: ALL signals active   : {all_sigs}")
 
-        if sig['st72_signal'] == 1:
-            entry = {**base, "st72_value": sig['st72_value']}
-            st_72_stocks.append(entry)
-            if above_200:
-                st_72_dma_stocks.append(entry)
-
-        if sig['10DMA_change'] == 1:
-            dma_change_stocks.append({
-                **base,
-                "st73_value": sig['st73_value'],
-                "st72_value": sig['st72_value'],
-            })
-
-    print(f"INFO  :: ST73 stocks          : {[s['ticker'] for s in st_73_stocks]}")
-    print(f"INFO  :: ST73 + above 200 DMA : {[s['ticker'] for s in st_73_dma_stocks]}")
-    print(f"INFO  :: ST72 stocks          : {[s['ticker'] for s in st_72_stocks]}")
-    print(f"INFO  :: ST72 + above 200 DMA : {[s['ticker'] for s in st_72_dma_stocks]}")
-    print(f"INFO  :: 10 DMA crossover     : {[s['ticker'] for s in dma_change_stocks]}")
-
-    # --- Persist results ---
+    # --- Persist only stocks with at least one signal active ---
+    signals_to_write = [
+        s for s in indicator_signals
+        if s['st73_signal'] == 1 or s['st72_signal'] == 1
+    ]
     try:
-        writeSTFiles(str(PATH_IND_SIGNALS), indicator_signals)
+        writeSTFiles(str(PATH_IND_SIGNALS), signals_to_write)
+        print(f"INFO  :: Wrote {len(signals_to_write)} rows (any flag=1) → {PATH_IND_SIGNALS}")
     except Exception as e:
         print(f"ERROR :: Could not write indicator signals: {e}")
 
-    if st_73_stocks:
-        writeSTFiles(str(PATH_ST73), st_73_stocks)
-        if st_73_dma_stocks:
-            writeSTFiles(str(PATH_ST73_DMA), st_73_dma_stocks)
+    # --- Update master holdings sheet ---
+    all_st_signals = [s for s in indicator_signals if s['st73_signal'] == 1 or s['st72_signal'] == 1]
+    try:
+        update_holdings(all_st_signals, DT)
+    except Exception as e:
+        print(f"ERROR :: Could not update holdings: {e}")
+
+    # --- Buy orders for any ST signal ---
+    st73_stocks = [s for s in indicator_signals if s['st73_signal'] == 1]
+    st72_stocks = [s for s in indicator_signals if s['st72_signal'] == 1]
+
+    if st73_stocks:
         print("INFO  :: Generating buy orders for ST73")
-        gen_buy_orders(st_73_stocks)
+        gen_buy_orders(st73_stocks)
     else:
         print("INFO  :: No ST73 signals today")
 
-    if st_72_stocks:
-        writeSTFiles(str(PATH_ST72), st_72_stocks)
-        if st_72_dma_stocks:
-            writeSTFiles(str(PATH_ST72_DMA), st_72_dma_stocks)
+    if st72_stocks:
         print("INFO  :: Generating buy orders for ST72")
-        gen_buy_orders(st_72_stocks)
+        gen_buy_orders(st72_stocks)
     else:
         print("INFO  :: No ST72 signals today")
 
-    if dma_change_stocks:
-        writeSTFiles(str(PATH_DMA_CHANGE), dma_change_stocks)
-    else:
-        print("INFO  :: No 10 DMA crossovers today")
-
-    writeFiles(str(PATH_FINISH_SIGNAL), str(datetime.now()))
+    _append_run_log(str(PATH_RUN_LOG), f"finish,{datetime.now()}")
     print(f"INFO  :: Execution finished at {datetime.now()}")
 
 
@@ -245,7 +255,7 @@ def git_activity():
 # Entry point
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    if PATH_FINISH_SIGNAL.is_file():
+    if PATH_RUN_LOG.is_file() and "finish" in PATH_RUN_LOG.read_text():
         print(f"INFO  :: Already completed execution for {DT}")
     else:
         main()
