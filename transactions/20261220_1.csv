@@ -1,0 +1,50 @@
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=ARSHIYA" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=10989" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=AEROFLEX" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=20" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=BALPHARMA" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=117" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=BETA" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=6" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=ALKEM" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=2" \
+  -d "product=CNC" \
+  -d "validity=DAY"
