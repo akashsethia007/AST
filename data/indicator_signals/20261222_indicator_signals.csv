@@ -1,0 +1,4 @@
+ticker,close_price,DMA_10,DMA_200,st73_signal,st73_value,st73_above_200,st72_signal,st72_value,st72_above_200,all_signals,date,cap_category
+AFFLE,1581.3,1531.54,1503.9,0,1599.9,0,1,1399.6,1,0,20261222,L
+BANARBEADS,114.08,106.49,109.8,1,94.3,1,0,100.7,0,0,20261222,S
+CCCL,10.75,9.59,14.25,1,8.3,0,0,9.1,0,0,20261222,S
