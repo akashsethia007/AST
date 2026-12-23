@@ -1,0 +1,5 @@
+ticker,close_price,DMA_10,DMA_200,st73_signal,st73_value,st73_above_200,st72_signal,st72_value,st72_above_200,all_signals,date,cap_category
+AMAGI,578.3,556.15,506.32,0,594.2,0,1,524.7,1,0,20261223,M
+BANSALWIRE,53.46,51.31,238.5,0,54.8,0,1,48.7,0,0,20261223,S
+AEQUS,243.89,229.01,213.08,0,247.8,0,1,220.3,1,0,20261223,L
+AVROIND,5.42,5.05,9.0,0,5.7,0,1,4.6,0,0,20261223,S
