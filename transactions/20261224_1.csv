@@ -1,0 +1,50 @@
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=BBL" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=4" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=BHARATRAS" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=11" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=CLEDUCATE" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=220" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=ASHAPURMIN" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=24" \
+  -d "product=CNC" \
+  -d "validity=DAY"
+curl https://api.kite.trade/orders/regular \
+  -H "X-Kite-Version: 3" \
+  -H "Authorization: token api_key:kite" \
+  -d "tradingsymbol=ATALREAL" \
+  -d "exchange=NSE" \
+  -d "transaction_type=BUY" \
+  -d "order_type=MARKET" \
+  -d "quantity=697" \
+  -d "product=CNC" \
+  -d "validity=DAY"
