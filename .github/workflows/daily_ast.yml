@@ -3,7 +3,7 @@ name: Daily AST Execution
 "on":
   workflow_dispatch: {}
   schedule:
-    - cron: "17 8 * * *"
+    - cron: "17 1 * * *"
       timezone: "Asia/Kolkata"
 
 permissions:
